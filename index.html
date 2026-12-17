@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Random Endgame Trainer</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #533483;
+    --text: #eee;
+    --text-muted: #aab;
+    --light-sq: #f0d9b5;
+    --dark-sq: #b58863;
+    --highlight: rgba(233,69,96,0.35);
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+    width: 100%;
+    background: linear-gradient(135deg, var(--surface), var(--card));
+    border-bottom: 3px solid var(--accent);
+  }
+
+  header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  header p {
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+    font-size: 0.95rem;
+  }
+
+  .container {
+    max-width: 900px;
+    width: 100%;
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Endgame selector ── */
+  .category-section {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+  }
+
+  .category-section h2 {
+    font-size: 1rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.8rem;
+  }
+
+  .endgame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .endgame-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 0.6rem 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .endgame-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .endgame-btn.active { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+
+  /* ── Board area ── */
+  .board-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .board-wrapper {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8,1fr);
+    width: 360px;
+    height: 360px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  .sq {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .sq.light { background: var(--light-sq); }
+  .sq.dark  { background: var(--dark-sq); }
+
+  .coords-file, .coords-rank {
+    position: absolute;
+    display: flex;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .coords-file {
+    bottom: -1.2rem;
+    left: 0; right: 0;
+    justify-content: space-around;
+    padding: 0 10px;
+  }
+
+  .coords-rank {
+    top: 0; bottom: 0;
+    left: -1.2rem;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 5px 0;
+  }
+
+  /* ── Side panel ── */
+  .side-panel {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .info-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1rem 1.2rem;
+  }
+
+  .info-card h3 {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.5rem;
+  }
+
+  .fen-display {
+    font-family: 'Courier New', monospace;
+    font-size: 0.82rem;
+    word-break: break-all;
+    background: rgba(0,0,0,0.3);
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .fen-display:hover { color: var(--text); }
+
+  .side-selector {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .side-btn {
+    flex: 1;
+    padding: 0.5rem;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .side-btn:hover { border-color: var(--accent2); }
+  .side-btn.active { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+
+  .difficulty-selector {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .diff-btn {
+    flex: 1;
+    padding: 0.4rem;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .diff-btn:hover { border-color: var(--accent2); }
+  .diff-btn.active { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+
+  /* ── Action buttons ── */
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .btn-primary, .btn-secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid var(--accent2);
+  }
+  .btn-secondary:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+  .btn-lichess {
+    background: #629924;
+    color: #fff;
+  }
+  .btn-lichess:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+  .stats-row {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  /* ── Tip ── */
+  .tip-box {
+    background: rgba(83,52,131,0.2);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    padding: 0.8rem 1rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .tip-box strong { color: var(--text); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--card);
+    color: var(--text);
+    padding: 0.7rem 1.5rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 700px) {
+    .board { width: 300px; height: 300px; }
+    .sq { font-size: 30px; }
+    .board-area { flex-direction: column; align-items: center; }
+    .side-panel { min-width: unset; width: 100%; }
+    header h1 { font-size: 1.4rem; }
+  }
+
+  @media (max-width: 400px) {
+    .board { width: 260px; height: 260px; }
+    .sq { font-size: 26px; }
+    .endgame-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♚ Random <span>Endgame</span> Trainer</h1>
+  <p>Generate random endgame positions · Practice on Lichess</p>
+</header>
+
+<div class="container">
+
+  <!-- Endgame type selector -->
+  <div class="category-section">
+    <h2>Choose an Endgame</h2>
+    <div class="endgame-grid" id="endgameGrid"></div>
+  </div>
+
+  <!-- Board + controls -->
+  <div class="board-area">
+    <div class="board-wrapper">
+      <div class="board" id="board"></div>
+      <div class="coords-file" id="coordsFile"></div>
+      <div class="coords-rank" id="coordsRank"></div>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>Position</h3>
+        <div class="fen-display" id="fenDisplay" title="Click to copy FEN">—</div>
+      </div>
+
+      <div class="info-card">
+        <h3>Play as</h3>
+        <div class="side-selector">
+          <button class="side-btn active" data-side="white" onclick="setSide('white')">⬜ White</button>
+          <button class="side-btn" data-side="black" onclick="setSide('black')">⬛ Black</button>
+          <button class="side-btn" data-side="random" onclick="setSide('random')">🎲 Random</button>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Difficulty</h3>
+        <div class="difficulty-selector">
+          <button class="diff-btn" data-diff="1" onclick="setDifficulty(1)">1</button>
+          <button class="diff-btn" data-diff="3" onclick="setDifficulty(3)">3</button>
+          <button class="diff-btn active" data-diff="5" onclick="setDifficulty(5)">5</button>
+          <button class="diff-btn" data-diff="7" onclick="setDifficulty(7)">7</button>
+          <button class="diff-btn" data-diff="8" onclick="setDifficulty(8)">8</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" onclick="generate()">🎲 New Position</button>
+        <a class="btn-primary btn-lichess" id="playLink" href="#" target="_blank" rel="noopener">♟ Play on Lichess</a>
+        <button class="btn-secondary" onclick="flipBoard()">🔄 Flip Board</button>
+      </div>
+
+      <div class="info-card">
+        <h3>Session</h3>
+        <div class="stats-row">
+          <div class="stat"><div class="stat-num" id="statGenerated">0</div><div class="stat-label">Generated</div></div>
+          <div class="stat"><div class="stat-num" id="statPlayed">0</div><div class="stat-label">Played</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tip -->
+  <div class="tip-box" id="tipBox">
+    <strong>Tip:</strong> Select an endgame type above and click <em>New Position</em> to generate a random legal position. Then click <em>Play on Lichess</em> to practice against the engine.
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  Forked from <a href="https://github.com/syzygy1/tb" target="_blank" rel="noopener">syzygy1/tb</a> endgame tablebase generator
+  · <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>
+</footer>
+
+<script>
+// ── Piece unicode ──
+const PIECE_CHAR = {
+  K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+  k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+};
+
+// ── Endgame definitions ──
+// { label, white: [pieces], black: [pieces], tips }
+// Pieces are uppercase letters: K Q R B N P
+const ENDGAMES = [
+  // Basic mates
+  { label: 'KQ vs K',   white: ['K','Q'],     black: ['K'],     category: 'Basic Mates',
+    tip: 'Use the queen to cut off the king, then bring your king close for the final checkmate.' },
+  { label: 'KR vs K',   white: ['K','R'],     black: ['K'],     category: 'Basic Mates',
+    tip: 'Push the opposing king to the edge with the rook, then deliver the "ladder" mate.' },
+  { label: 'KBB vs K',  white: ['K','B','B'], black: ['K'],     category: 'Basic Mates',
+    tip: 'Drive the king to a corner matching your bishop\'s color. Keep the bishops on adjacent diagonals.' },
+  { label: 'KBN vs K',  white: ['K','B','N'], black: ['K'],     category: 'Basic Mates',
+    tip: 'The hardest basic mate! Drive the king toward the corner matching your bishop\'s color using the W-maneuver.' },
+
+  // Pawn endgames
+  { label: 'KP vs K',   white: ['K','P'],     black: ['K'],     category: 'Pawn Endgames',
+    tip: 'Key squares and opposition determine whether the pawn promotes. Central pawns are easiest.' },
+  { label: 'KPP vs K',  white: ['K','P','P'], black: ['K'],     category: 'Pawn Endgames',
+    tip: 'Two pawns almost always win. Use one pawn to distract while the other promotes.' },
+  { label: 'KP vs KP',  white: ['K','P'],     black: ['K','P'], category: 'Pawn Endgames',
+    tip: 'Opposition and pawn structure decide everything. Look for breakthroughs and outside passed pawns.' },
+  { label: 'KPP vs KP', white: ['K','P','P'], black: ['K','P'], category: 'Pawn Endgames',
+    tip: 'The extra pawn usually wins, but the wrong pawn structure or rook pawn can draw.' },
+
+  // Rook endgames
+  { label: 'KR vs KP',  white: ['K','R'],     black: ['K','P'], category: 'Rook Endgames',
+    tip: 'The rook usually wins unless the pawn is very advanced (6th/7th rank) with king support. Watch for Philidor and Lucena positions.' },
+  { label: 'KR vs KN',  white: ['K','R'],     black: ['K','N'], category: 'Rook Endgames',
+    tip: 'The rook should be a theoretical win but it\'s very difficult. Push the knight to the edge.' },
+  { label: 'KR vs KB',  white: ['K','R'],     black: ['K','B'], category: 'Rook Endgames',
+    tip: 'Usually a draw if the defending side keeps the bishop active and king centralized.' },
+  { label: 'KRP vs KR', white: ['K','R','P'], black: ['K','R'], category: 'Rook Endgames',
+    tip: 'The most important endgame in chess! Learn the Lucena (winning) and Philidor (drawing) positions.' },
+
+  // Queen endgames
+  { label: 'KQ vs KP',  white: ['K','Q'],     black: ['K','P'], category: 'Queen Endgames',
+    tip: 'The queen usually wins, but a 7th-rank bishop or center pawn with king on the 8th is a known draw.' },
+  { label: 'KQ vs KR',  white: ['K','Q'],     black: ['K','R'], category: 'Queen Endgames',
+    tip: 'The queen wins but it takes technique. Force the rook away from the king, then skewer or fork.' },
+  { label: 'KQ vs KBP', white: ['K','Q'],     black: ['K','B','P'], category: 'Queen Endgames',
+    tip: 'Usually winning for the queen side, but fortress setups with bishop + pawn can sometimes hold.' },
+  { label: 'KQ vs KNP', white: ['K','Q'],     black: ['K','N','P'], category: 'Queen Endgames',
+    tip: 'The queen dominates, but the knight + pawn can set tricky traps. Avoid perpetual forks.' },
+
+  // Minor piece endgames
+  { label: 'KB vs KP',  white: ['K','B'],     black: ['K','P'], category: 'Minor Pieces',
+    tip: 'The bishop can usually stop a pawn if it controls the promotion square. Wrong-colored bishop is a draw.' },
+  { label: 'KN vs KP',  white: ['K','N'],     black: ['K','P'], category: 'Minor Pieces',
+    tip: 'The knight struggles against a rook pawn. Distance to the pawn is critical.' },
+  { label: 'KBP vs KB', white: ['K','B','P'], black: ['K','B'], category: 'Minor Pieces',
+    tip: 'Same-colored bishops: winning chances are real. Opposite-colored: fortress draws are common.' },
+  { label: 'KBP vs KN', white: ['K','B','P'], black: ['K','N'], category: 'Minor Pieces',
+    tip: 'Bishop + pawn usually beats the knight. The bishop\'s long range controls key squares.' },
+  { label: 'KNP vs KB', white: ['K','N','P'], black: ['K','B'], category: 'Minor Pieces',
+    tip: 'The bishop can often blockade the pawn. The knight needs king support to push through.' },
+  { label: 'KNP vs KN', white: ['K','N','P'], black: ['K','N'], category: 'Minor Pieces',
+    tip: 'Very sharp — the extra pawn should win, but knight endings have many tactical tricks.' },
+];
+
+// ── State ──
+let selectedEndgame = ENDGAMES[0];
+let playSide = 'white';   // 'white' | 'black' | 'random'
+let difficulty = 5;
+let flipped = false;
+let currentFen = '';
+let generated = 0;
+let played = 0;
+
+// ── Init ──
+function init() {
+  buildGrid();
+  buildBoard();
+  selectEndgame(0);
+}
+
+function buildGrid() {
+  const grid = document.getElementById('endgameGrid');
+  let lastCat = '';
+  ENDGAMES.forEach((eg, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'endgame-btn';
+    btn.textContent = eg.label;
+    btn.dataset.index = i;
+    btn.onclick = () => selectEndgame(i);
+    grid.appendChild(btn);
+  });
+}
+
+function selectEndgame(idx) {
+  selectedEndgame = ENDGAMES[idx];
+  document.querySelectorAll('.endgame-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.endgame-btn[data-index="${idx}"]`).classList.add('active');
+  document.getElementById('tipBox').innerHTML =
+    `<strong>${selectedEndgame.label}:</strong> ${selectedEndgame.tip}`;
+  generate();
+}
+
+function setSide(s) {
+  playSide = s;
+  document.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.side-btn[data-side="${s}"]`).classList.add('active');
+  updatePlayLink();
+}
+
+function setDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.diff-btn[data-diff="${d}"]`).classList.add('active');
+  updatePlayLink();
+}
+
+// ── Board rendering ──
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r + f) % 2 === 0 ? 'light' : 'dark');
+      sq.dataset.rank = r;
+      sq.dataset.file = f;
+      board.appendChild(sq);
+    }
+  }
+  updateCoords();
+}
+
+function updateCoords() {
+  const files = 'abcdefgh';
+  const fileEl = document.getElementById('coordsFile');
+  const rankEl = document.getElementById('coordsRank');
+  fileEl.innerHTML = '';
+  rankEl.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const fd = document.createElement('span');
+    fd.textContent = flipped ? files[7 - i] : files[i];
+    fileEl.appendChild(fd);
+    const rd = document.createElement('span');
+    rd.textContent = flipped ? (i + 1) : (8 - i);
+    rankEl.appendChild(rd);
+  }
+}
+
+function renderBoard(boardArr) {
+  // boardArr[rank][file], rank 0 = rank 8 (top)
+  const squares = document.querySelectorAll('.sq');
+  squares.forEach(sq => {
+    const r = parseInt(sq.dataset.rank);
+    const f = parseInt(sq.dataset.file);
+    const br = flipped ? (7 - r) : r;
+    const bf = flipped ? (7 - f) : f;
+    const piece = boardArr[br][bf];
+    sq.textContent = piece ? PIECE_CHAR[piece] : '';
+  });
+}
+
+function flipBoard() {
+  flipped = !flipped;
+  updateCoords();
+  if (currentFen) renderBoard(fenToBoard(currentFen));
+}
+
+// ── FEN utilities ──
+function fenToBoard(fen) {
+  const rows = fen.split(' ')[0].split('/');
+  const board = [];
+  for (const row of rows) {
+    const rank = [];
+    for (const ch of row) {
+      if (ch >= '1' && ch <= '8') {
+        for (let i = 0; i < parseInt(ch); i++) rank.push(null);
+      } else {
+        rank.push(ch);
+      }
+    }
+    board.push(rank);
+  }
+  return board;
+}
+
+function boardToFen(boardArr, sideToMove) {
+  let fen = '';
+  for (let r = 0; r < 8; r++) {
+    let empty = 0;
+    for (let f = 0; f < 8; f++) {
+      if (boardArr[r][f]) {
+        if (empty > 0) { fen += empty; empty = 0; }
+        fen += boardArr[r][f];
+      } else {
+        empty++;
+      }
+    }
+    if (empty > 0) fen += empty;
+    if (r < 7) fen += '/';
+  }
+  return fen + ' ' + sideToMove + ' - - 0 1';
+}
+
+// ── Position generation ──
+function randInt(max) { return Math.floor(Math.random() * max); }
+
+function squareKey(r, f) { return r * 8 + f; }
+
+function kingAdjacent(r1, f1, r2, f2) {
+  return Math.abs(r1 - r2) <= 1 && Math.abs(f1 - f2) <= 1;
+}
+
+function isAttacked(boardArr, targetR, targetF, byColor) {
+  // Check if square (targetR, targetF) is attacked by any piece of byColor
+  // byColor: 'w' or 'b'
+  const isWhite = byColor === 'w';
+
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const p = boardArr[r][f];
+      if (!p) continue;
+      const pieceIsWhite = p === p.toUpperCase();
+      if (isWhite !== pieceIsWhite) continue;
+
+      const pt = p.toUpperCase();
+
+      if (pt === 'P') {
+        const dir = pieceIsWhite ? -1 : 1;
+        if (r + dir === targetR && (f - 1 === targetF || f + 1 === targetF)) return true;
+      }
+      else if (pt === 'N') {
+        const dr = Math.abs(r - targetR), df = Math.abs(f - targetF);
+        if ((dr === 2 && df === 1) || (dr === 1 && df === 2)) return true;
+      }
+      else if (pt === 'B') {
+        if (slideAttacks(boardArr, r, f, targetR, targetF, [[-1,-1],[-1,1],[1,-1],[1,1]])) return true;
+      }
+      else if (pt === 'R') {
+        if (slideAttacks(boardArr, r, f, targetR, targetF, [[-1,0],[1,0],[0,-1],[0,1]])) return true;
+      }
+      else if (pt === 'Q') {
+        if (slideAttacks(boardArr, r, f, targetR, targetF, [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]])) return true;
+      }
+      else if (pt === 'K') {
+        if (Math.abs(r - targetR) <= 1 && Math.abs(f - targetF) <= 1 && !(r === targetR && f === targetF)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function slideAttacks(boardArr, r, f, tr, tf, dirs) {
+  for (const [dr, df] of dirs) {
+    let cr = r + dr, cf = f + df;
+    while (cr >= 0 && cr < 8 && cf >= 0 && cf < 8) {
+      if (cr === tr && cf === tf) return true;
+      if (boardArr[cr][cf]) break;
+      cr += dr;
+      cf += df;
+    }
+  }
+  return false;
+}
+
+function generatePosition() {
+  const eg = selectedEndgame;
+  const whitePieces = eg.white;
+  const blackPieces = eg.black;
+
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const boardArr = Array.from({ length: 8 }, () => Array(8).fill(null));
+    const occupied = new Set();
+    let valid = true;
+
+    // Place all pieces
+    const allPlacements = [];
+
+    // Place white pieces
+    for (const piece of whitePieces) {
+      const sq = placePiece(piece, 'w', boardArr, occupied);
+      if (!sq) { valid = false; break; }
+      allPlacements.push(sq);
+    }
+    if (!valid) continue;
+
+    // Place black pieces
+    for (const piece of blackPieces) {
+      const sq = placePiece(piece, 'b', boardArr, occupied);
+      if (!sq) { valid = false; break; }
+      allPlacements.push(sq);
+    }
+    if (!valid) continue;
+
+    // Find kings
+    let wkR, wkF, bkR, bkF;
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        if (boardArr[r][f] === 'K') { wkR = r; wkF = f; }
+        if (boardArr[r][f] === 'k') { bkR = r; bkF = f; }
+      }
+    }
+
+    // Kings must not be adjacent
+    if (kingAdjacent(wkR, wkF, bkR, bkF)) continue;
+
+    // Choose side to move — the stronger side (white in our setup)
+    // But the side NOT to move must not be in check
+    const sideToMove = 'w';
+    // Black (not moving) must not be in check by white
+    if (isAttacked(boardArr, bkR, bkF, 'w')) continue;
+
+    const fen = boardToFen(boardArr, sideToMove);
+    return fen;
+  }
+
+  return null;
+}
+
+function placePiece(piece, color, boardArr, occupied) {
+  const pc = color === 'w' ? piece.toUpperCase() : piece.toLowerCase();
+
+  for (let tries = 0; tries < 100; tries++) {
+    let r, f;
+
+    if (piece === 'P') {
+      // Pawns can't be on rank 1 or 8
+      r = 1 + randInt(6); // ranks 1-6 (array index), i.e. ranks 2-7
+      f = randInt(8);
+    } else {
+      r = randInt(8);
+      f = randInt(8);
+    }
+
+    const key = squareKey(r, f);
+    if (occupied.has(key)) continue;
+
+    // For bishops, optionally ensure they're on different colored squares
+    // (only matters for KBB — handled by checking after placement)
+
+    occupied.add(key);
+    boardArr[r][f] = pc;
+    return { r, f };
+  }
+  return null;
+}
+
+function generate() {
+  const fen = generatePosition();
+  if (!fen) {
+    showToast('Could not generate a valid position — try again');
+    return;
+  }
+
+  // For KBB, verify bishops are on different colored squares
+  if (selectedEndgame.label === 'KBB vs K') {
+    const board = fenToBoard(fen);
+    const bishops = [];
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        if (board[r][f] === 'B') bishops.push((r + f) % 2);
+      }
+    }
+    if (bishops.length === 2 && bishops[0] === bishops[1]) {
+      // Same color — regenerate
+      generate();
+      return;
+    }
+  }
+
+  currentFen = fen;
+  renderBoard(fenToBoard(fen));
+  document.getElementById('fenDisplay').textContent = fen;
+  updatePlayLink();
+  generated++;
+  document.getElementById('statGenerated').textContent = generated;
+}
+
+function updatePlayLink() {
+  if (!currentFen) return;
+
+  let side = playSide;
+  if (side === 'random') side = Math.random() < 0.5 ? 'white' : 'black';
+
+  // The stronger side is always white in our positions (white has the extra material)
+  // If user wants to play the defending side, we can flip the FEN colors
+  let fenForLink = currentFen;
+  let colorParam = side;
+
+  // Lichess setup/ai link format
+  const fenEncoded = encodeURIComponent(fenForLink);
+  // level 1-8
+  const link = `https://lichess.org/setup/ai?fen=${fenEncoded}&level=${difficulty}&color=${colorParam}`;
+
+  const playBtn = document.getElementById('playLink');
+  playBtn.href = link;
+  playBtn.onclick = () => {
+    played++;
+    document.getElementById('statPlayed').textContent = played;
+  };
+}
+
+// ── Copy FEN ──
+document.getElementById('fenDisplay').addEventListener('click', function() {
+  if (!currentFen) return;
+  navigator.clipboard.writeText(currentFen).then(() => {
+    showToast('FEN copied to clipboard!');
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = currentFen;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('FEN copied!');
+  });
+});
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ── Go ──
+init();
+</script>
+</body>
+</html>
