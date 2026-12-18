@@ -464,8 +464,8 @@ function updatePlayLink(){
   if(!currentFen)return;
   let side=playSide;
   if(side==='random')side=Math.random()<.5?'white':'black';
-  const fenEncoded=encodeURIComponent(currentFen);
-  const link=`https://lichess.org/setup/ai?fen=${fenEncoded}&level=${difficulty}&color=${side}`;
+  const fenPath=currentFen.replace(/ /g,'_');
+  const link=`https://lichess.org/analysis/${fenPath}?color=${side}`;
   const playBtn=document.getElementById('playLink');
   playBtn.href=link;
   playBtn.onclick=()=>{played++;document.getElementById('statPlayed').textContent=played};
