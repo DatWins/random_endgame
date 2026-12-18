@@ -38,18 +38,11 @@ h1{font-size:1.5rem;font-weight:700;color:#e8e8e8;margin-bottom:.2rem;letter-spa
 .fen-display{font-family:'Courier New',monospace;font-size:.78rem;word-break:break-all;background:rgba(0,0,0,.3);padding:.4rem .6rem;border-radius:5px;color:#999;cursor:pointer;transition:color .15s}
 .fen-display:hover{color:#e8e8e8}
 
-.side-selector,.difficulty-selector{display:flex;gap:.35rem}
-.side-btn,.diff-btn{padding:.35rem .55rem;border:2px solid transparent;border-radius:5px;background:#3a3a3a;color:#c0c0c0;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .12s;text-align:center}
-.side-btn:hover,.diff-btn:hover{border-color:#555}
-.side-btn.active,.diff-btn.active{border-color:#629924;background:#3a4a2a;color:#e8e8e8}
 
 .btns{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
 button.bn{padding:.5rem 1rem;border-radius:5px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;background:#629924;color:#fff;transition:background .15s}
 button.bn:hover{background:#4e7e1e}
 button.bn:active{transform:scale(.97)}
-button.bf{padding:.5rem 1rem;border-radius:5px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;background:#4a4a4a;color:#ccc;transition:background .15s}
-button.bf:hover{background:#555}
-button.bf:active{transform:scale(.97)}
 a.bl{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:5px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;background:#629924;color:#fff;text-decoration:none;transition:background .15s}
 a.bl:hover{background:#4e7e1e}
 
@@ -98,31 +91,9 @@ footer a:hover{text-decoration:underline}
     </div>
   </div>
 
-  <div class="info-row">
-    <div class="info-card">
-      <h3>Play as</h3>
-      <div class="side-selector">
-        <button class="side-btn active" data-side="white" onclick="setSide('white')">White</button>
-        <button class="side-btn" data-side="black" onclick="setSide('black')">Black</button>
-        <button class="side-btn" data-side="random" onclick="setSide('random')">Random</button>
-      </div>
-    </div>
-    <div class="info-card">
-      <h3>Difficulty</h3>
-      <div class="difficulty-selector">
-        <button class="diff-btn" data-diff="1" onclick="setDifficulty(1)">1</button>
-        <button class="diff-btn" data-diff="3" onclick="setDifficulty(3)">3</button>
-        <button class="diff-btn active" data-diff="5" onclick="setDifficulty(5)">5</button>
-        <button class="diff-btn" data-diff="7" onclick="setDifficulty(7)">7</button>
-        <button class="diff-btn" data-diff="8" onclick="setDifficulty(8)">8</button>
-      </div>
-    </div>
-  </div>
-
   <div class="btns">
     <button class="bn" onclick="generate()">New Position</button>
     <a class="bl" id="playLink" href="#" target="_blank" rel="noopener">♟ Play on Lichess</a>
-    <button class="bf" onclick="flipBoard()">Flip Board</button>
   </div>
 
   <div class="info-row">
@@ -217,8 +188,6 @@ const ENDGAMES = [
 
 // ── State ──
 let selectedEndgame = ENDGAMES[0];
-let playSide = 'white';
-let difficulty = 5;
 let flipped = false;
 let currentFen = '';
 let generated = 0, played = 0;
@@ -267,20 +236,6 @@ function selectEndgame(idx){
   generate();
 }
 
-function setSide(s){
-  playSide = s;
-  document.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector(`.side-btn[data-side="${s}"]`).classList.add('active');
-  updatePlayLink();
-}
-
-function setDifficulty(d){
-  difficulty = d;
-  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector(`.diff-btn[data-diff="${d}"]`).classList.add('active');
-  updatePlayLink();
-}
-
 // ── Board rendering (cburnett SVG style) ──
 function renderBoard(boardArr){
   const el = document.getElementById('board');
@@ -319,11 +274,6 @@ function renderBoard(boardArr){
 
     el.appendChild(d);
   }
-}
-
-function flipBoard(){
-  flipped = !flipped;
-  if(currentFen) renderBoard(fenToBoard(currentFen));
 }
 
 // ── FEN utilities ──
@@ -462,10 +412,8 @@ function generate(){
 
 function updatePlayLink(){
   if(!currentFen)return;
-  let side=playSide;
-  if(side==='random')side=Math.random()<.5?'white':'black';
   const fenPath=currentFen.replace(/ /g,'_');
-  const link=`https://lichess.org/analysis/${fenPath}?color=${side}`;
+  const link='https://lichess.org/analysis/'+fenPath;
   const playBtn=document.getElementById('playLink');
   playBtn.href=link;
   playBtn.onclick=()=>{played++;document.getElementById('statPlayed').textContent=played};
